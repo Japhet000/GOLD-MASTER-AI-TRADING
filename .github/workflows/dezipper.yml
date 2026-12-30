@@ -1,43 +1,53 @@
-
-name: Dezipper GOLD MASTER AI
+name: Dézipper un fichier
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/dezipper.yml"
-
-concurrency:
-  group: dezipper-gold-master
-  cancel-in-progress: true
+    inputs:
+      zip_file:
+        description: "Chemin du fichier .zip dans le dépôt (ex : archive.zip)"
+        required: true
+        default: "archive.zip"
+      destination:
+        description: "Dossier de destination (ex : extrait)"
+        required: true
+        default: "extrait"
 
 permissions:
   contents: write
 
 jobs:
-  unzip:
-    runs-on: ubuntu-24.04
+  dezipper:
+    runs-on: ubuntu-latest
+    env:
+      ZIP_FILE: ${{ inputs.zip_file }}
+      DEST: ${{ inputs.destination }}
 
     steps:
-      - name: Recuperer le depot
+      - name: Récupérer le dépôt
         uses: actions/checkout@v4
 
-      - name: Decompresser le portail
+      - name: Vérifier que le fichier existe
         run: |
-          ZIP="GOLD_MASTER_AI_BILLING_PORTAL_TARIFS_2026.zip"
-
-          test -f "$ZIP" || {
-            echo "ERREUR : ZIP introuvable"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "Erreur : le fichier $ZIP_FILE est introuvable."
             exit 1
-          }
+          fi
 
-          unzip -o "$ZIP" -d .
-          echo "Decompression terminee"
+      - name: Dézipper
+        run: |
+          mkdir -p "$DEST"
+          unzip -o "$ZIP_FILE" -d "$DEST"
+          echo "Contenu extrait :"
+          ls -la "$DEST"
 
-      - name: Enregistrer dans GitHub
+      - name: Enregistrer les fichiers extraits dans le dépôt
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gold-master-ai-portal
-          git diff --cached --quiet || git commit -m "Install billing portal"
-          git push
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "$DEST"
+          if git diff --cached --quiet; then
+            echo "Aucune modification à enregistrer."
+          else
+            git commit -m "Extraction de $ZIP_FILE dans $DEST"
+            git push
+          fi
