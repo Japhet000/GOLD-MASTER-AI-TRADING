@@ -1,0 +1,38 @@
+
+name: Decompresser le portail GOLD MASTER AI
+
+on:
+  push:
+    paths:
+      - ".github/workflows/dezipper.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@v4
+
+      - name: Decompresser le ZIP
+        run: |
+          ZIP="GOLD_MASTER_AI_BILLING_PORTAL_TARIFS_2026.zip"
+          if [ ! -f "$ZIP" ]; then
+            echo "ZIP introuvable : $ZIP"
+            ls -la
+            exit 1
+          fi
+          mkdir -p gold-master-ai-portal
+          unzip -o "$ZIP" -d .
+          ls -la gold-master-ai-portal
+
+      - name: Enregistrer les fichiers
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gold-master-ai-portal
+          git diff --cached --quiet || git commit -m "Add GOLD MASTER AI billing portal"
+          git push
