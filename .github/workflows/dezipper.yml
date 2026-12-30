@@ -1,4 +1,4 @@
-name: Dézipper un fichier
+name: Décompresser un fichier
 
 on:
   workflow_dispatch:
@@ -7,47 +7,28 @@ on:
         description: "Chemin du fichier .zip dans le dépôt (ex : archive.zip)"
         required: true
         default: "archive.zip"
-      destination:
-        description: "Dossier de destination (ex : extrait)"
-        required: true
-        default: "extrait"
-
-permissions:
-  contents: write
 
 jobs:
-  dezipper:
+  decompresser:
     runs-on: ubuntu-latest
-    env:
-      ZIP_FILE: ${{ inputs.zip_file }}
-      DEST: ${{ inputs.destination }}
 
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
 
-      - name: Vérifier que le fichier existe
+      - name: Décompresser
         run: |
-          if [ ! -f "$ZIP_FILE" ]; then
-            echo "Erreur : le fichier $ZIP_FILE est introuvable."
+          if [ ! -f "${{ inputs.zip_file }}" ]; then
+            echo "Erreur : ${{ inputs.zip_file }} est introuvable à la racine du dépôt."
+            ls -la
             exit 1
           fi
+          mkdir -p extrait
+          unzip -o "${{ inputs.zip_file }}" -d extrait
+          ls -laR extrait
 
-      - name: Dézipper
-        run: |
-          mkdir -p "$DEST"
-          unzip -o "$ZIP_FILE" -d "$DEST"
-          echo "Contenu extrait :"
-          ls -la "$DEST"
-
-      - name: Enregistrer les fichiers extraits dans le dépôt
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add "$DEST"
-          if git diff --cached --quiet; then
-            echo "Aucune modification à enregistrer."
-          else
-            git commit -m "Extraction de $ZIP_FILE dans $DEST"
-            git push
-          fi
+      - name: Publier le contenu extrait
+        uses: actions/upload-artifact@v4
+        with:
+          name: contenu-extrait
+          path: extrait/
